@@ -765,8 +765,8 @@
   "previewNewVersionTitle": "New version of {name}",
   "previewSubtitle": "Upload your Flutter project as a zip. You get two QR codes back: one installs the app on an Android phone, one opens it on an iPhone.",
   "previewHowTitle": "How to make the zip",
-  "previewHow1": "Find your project folder on your computer: the one that has a file named pubspec.yaml in it.",
-  "previewHow2": "If there is a folder named build inside it, delete that folder. It is large and gets made again.",
+  "previewHow1": "Made the app with an AI? Ask it: 'Give me the whole Flutter project as one zip file.' Download that zip and go to step 4.",
+  "previewHow2": "Have the project on your computer instead? Find its folder, the one with a file named pubspec.yaml, and delete the folder named build inside it if there is one.",
   "previewHow3": "Zip the project folder. On a Mac: right-click it and choose Compress. On Windows: right-click it, Send to, Compressed (zipped) folder.",
   "previewHow4": "Choose the zip below and click Build my app. It takes about ten minutes; you can watch it happen.",
   "previewName": "Name of your app",
@@ -794,6 +794,18 @@
   "previewNoWeb": "The iPhone link could not be made: this project uses something that does not run in a browser. The log says what.",
   "previewCopyLink": "Copy link",
   "previewOpenLink": "Open",
-  "@previewNewVersionTitle": {"placeholders": {"name": {"type": "String"}}},
-  "@previewTooLarge": {"placeholders": {"mb": {"type": "int"}}}
+  "@previewNewVersionTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@previewTooLarge": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  }
 }

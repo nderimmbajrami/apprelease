@@ -1691,11 +1691,11 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get previewHow1 =>
-      'Find your project folder on your computer: the one that has a file named pubspec.yaml in it.';
+      'Made the app with an AI? Ask it: \'Give me the whole Flutter project as one zip file.\' Download that zip and go to step 4.';
 
   @override
   String get previewHow2 =>
-      'If there is a folder named build inside it, delete that folder. It is large and gets made again.';
+      'Have the project on your computer instead? Find its folder, the one with a file named pubspec.yaml, and delete the folder named build inside it if there is one.';
 
   @override
   String get previewHow3 =>

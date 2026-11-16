@@ -16,10 +16,14 @@ bool isPreviewTrack(Object? track) => track == previewTrack;
 /// served: `bin/serve_previews.dart` behind a tunnel, or a web host the
 /// folder is synced to.
 class PreviewSettings {
-  PreviewSettings({required this.dir, required Uri baseUrl, this.keepDays = 7})
-    : baseUrl = baseUrl.path.endsWith('/')
-          ? baseUrl
-          : baseUrl.replace(path: '${baseUrl.path}/');
+  PreviewSettings({
+    required this.dir,
+    required Uri baseUrl,
+    this.keepDays = 7,
+    this.syncTo,
+  }) : baseUrl = baseUrl.path.endsWith('/')
+           ? baseUrl
+           : baseUrl.replace(path: '${baseUrl.path}/');
 
   final Directory dir;
 
@@ -28,6 +32,11 @@ class PreviewSettings {
 
   /// Previews older than this are deleted when the next one is published.
   final int keepDays;
+
+  /// An rsync target the folder is mirrored to after every publish, for a
+  /// web host that serves [baseUrl]: `host:path/to/folder/`. Null when the
+  /// folder itself is what is served.
+  final String? syncTo;
 
   /// From `PREVIEW_DIR`, `PREVIEW_BASE_URL` and `PREVIEW_KEEP_DAYS`; null
   /// when the machine is not set up for previews.
@@ -41,6 +50,9 @@ class PreviewSettings {
       dir: Directory(dir).absolute,
       baseUrl: url,
       keepDays: int.tryParse(env['PREVIEW_KEEP_DAYS'] ?? '') ?? 7,
+      syncTo: (env['PREVIEW_SYNC'] ?? '').trim().isEmpty
+          ? null
+          : env['PREVIEW_SYNC']!.trim(),
     );
   }
 
@@ -281,6 +293,7 @@ class Preview {
       published.add(webTarget.path);
       await log('iPhone link: ${url}web/', stepId: stepId, level: 'success');
     }
+    await _sync(stepId);
     await api.updateRelease(releaseId, {'preview_url': '$url'});
     await log(
       'Both stay online for ${settings.keepDays} days.',
@@ -307,6 +320,28 @@ class Preview {
       if (name != null) ...['--project-name', name],
       '.',
     ], stepId: stepId);
+  }
+
+  /// Mirrors the folder to the web host, old previews' removal included.
+  /// The links are handed out only once the files are really there.
+  Future<void> _sync(String stepId) async {
+    final target = settings.syncTo;
+    if (target == null) return;
+    await log('Uploading to ${settings.baseUrl.host}', stepId: stepId);
+    final result = await Process.run('rsync', [
+      '-az',
+      '--delete',
+      '--timeout=120',
+      '${settings.dir.path}/',
+      target.endsWith('/') ? target : '$target/',
+    ]);
+    if (result.exitCode != 0) {
+      stderr.writeln('rsync: ${result.stderr}');
+      throw StepFailed(
+        'The preview was built but could not be put online. Try again in a '
+        'moment.',
+      );
+    }
   }
 
   void _removeOld() {
