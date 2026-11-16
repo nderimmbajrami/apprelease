@@ -95,9 +95,13 @@ class Versioning {
         final appId = await asc.appId(bundle);
         env['AR_ASC_APP_ID'] = appId;
         await _checkVersionIsOpen(asc, release, appId);
-        final latest = await asc.latestBuildNumber(appId);
+        // After the check above: the version may have been moved up.
+        final version = release['version_name'] as String;
+        final latest = await asc.latestBuildNumber(appId, version: version);
         await log(
-          'Latest build number on App Store Connect: $latest',
+          latest == 0
+              ? 'No build of $version on App Store Connect yet: this is build 1'
+              : 'Latest build of $version on App Store Connect: $latest',
           stepId: stepId,
         );
         return latest + 1;

@@ -499,6 +499,9 @@ class Pipeline {
   Future<void> _versioning(String stepId) async {
     // The store credentials have to be in place before the store is asked.
     await _loadSecrets(stepId);
+    // iOS build numbers count per version, so the version has to be final
+    // before the store is asked for the next number.
+    if (platform == 'ios') await _settleIosVersion(stepId);
     final next =
         await Versioning(
           api: api,
@@ -517,6 +520,38 @@ class Pipeline {
     await log('AR_BUILD_NUMBER=$next', stepId: stepId, level: 'command');
     if (platform == 'ios') await _writeXcodeVersion(stepId, next);
     await _writeVersion(stepId, release['version_name'] as String, next);
+  }
+
+  /// The version this iOS release will carry: never below the project's
+  /// own, in pubspec.yaml or typed into Xcode.
+  Future<void> _settleIosVersion(String stepId) async {
+    String? read(String path) {
+      final file = File(p.join(buildDir.path, path));
+      return file.existsSync() ? file.readAsStringSync() : null;
+    }
+
+    final candidates = [
+      RegExp(
+        r'^version:\s*(\d+(?:\.\d+)*)',
+        multiLine: true,
+      ).firstMatch(read('pubspec.yaml') ?? '')?.group(1),
+      xcodeFixedVersion(
+        pbxproj: read('ios/Runner.xcodeproj/project.pbxproj'),
+        plist: read('ios/Runner/Info.plist'),
+      ),
+    ];
+    var version = release['version_name'] as String;
+    for (final own in candidates) {
+      if (own != null && compareVersions(own, version) > 0) version = own;
+    }
+    if (version == release['version_name']) return;
+    await log(
+      'The project has version $version, above ${release['version_name']}; '
+      'releasing as $version',
+      stepId: stepId,
+    );
+    release['version_name'] = version;
+    await api.updateRelease(releaseId, {'version_name': version});
   }
 
   /// A project with its version typed into Xcode builds that version, not

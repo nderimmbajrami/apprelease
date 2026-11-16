@@ -64,12 +64,17 @@ class AppStoreConnectClient {
     return (data.first as Map)['id'] as String;
   }
 
-  /// The highest build number uploaded for the app, across TestFlight and
-  /// the App Store. 0 when there is none.
-  Future<int> latestBuildNumber(String appId) async {
+  /// The highest build number uploaded for [version] of the app, on
+  /// TestFlight or the App Store; 0 when that version has no build yet.
+  /// On iOS build numbers count per version: 2.4.3 (6) is followed by
+  /// 2.4.4 (1), which is how Xcode and App Store Connect show them.
+  /// Without [version], the highest across every version.
+  Future<int> latestBuildNumber(String appId, {String? version}) async {
     var highest = 0;
     String? next =
-        '$_api/builds?filter[app]=$appId&sort=-uploadedDate&limit=200&fields[builds]=version';
+        '$_api/builds?filter[app]=$appId'
+        '${version == null ? '' : '&filter[preReleaseVersion.version]=${Uri.encodeQueryComponent(version)}'}'
+        '&sort=-uploadedDate&limit=200&fields[builds]=version';
     while (next != null) {
       final body = await _getUrl(next);
       for (final b in (body['data'] as List? ?? const [])) {
