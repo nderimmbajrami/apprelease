@@ -148,6 +148,9 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
     final existing = widget.appId == null
         ? null
         : ref.watch(appByIdProvider(widget.appId!));
+    // Watched so the controller lives through the upload and its error
+    // can be read afterwards.
+    ref.watch(releasesControllerProvider);
     final file = _file;
 
     Widget step(int number, String text) => Padding(

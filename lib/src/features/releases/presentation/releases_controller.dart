@@ -39,16 +39,19 @@ class ReleasesController extends _$ReleasesController {
       createdAt: DateTime.now(),
       steps: pipelineSteps(track.platform, id, track: track),
     );
+    // Read before the first await: a screen that does not watch this
+    // controller lets it be disposed mid-flight, and a disposed ref cannot
+    // be read. That failed every preview right after it was queued.
+    final releases = ref.read(releasesRepositoryProvider);
+    final apps = ref.read(appsRepositoryProvider);
     final ok = await _run(() async {
-      await ref.read(releasesRepositoryProvider).startRelease(release);
-      await ref
-          .read(appsRepositoryProvider)
-          .updateApp(
-            app.copyWith(
-              releaseCount: existing.length + 1,
-              lastReleaseAt: release.createdAt,
-            ),
-          );
+      await releases.startRelease(release);
+      await apps.updateApp(
+        app.copyWith(
+          releaseCount: existing.length + 1,
+          lastReleaseAt: release.createdAt,
+        ),
+      );
     });
     return ok ? id : null;
   }
