@@ -41,6 +41,9 @@ class SupabaseReleasesRepository implements ReleasesRepository {
     refresh: _writes.stream,
     filterColumn: 'id',
     filterValue: releaseId,
+    // Without this the steps were filtered by their own id, never matched,
+    // and the timeline only moved when the release row itself changed.
+    filterColumnOf: const {'release_steps': 'release_id'},
     fetch: () async {
       final row = await _client
           .from('releases')

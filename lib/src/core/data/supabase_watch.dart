@@ -16,6 +16,7 @@ Stream<T> watchQuery<T>({
   Stream<void>? refresh,
   String? filterColumn,
   String? filterValue,
+  Map<String, String> filterColumnOf = const {},
 }) {
   late final StreamController<T> controller;
   RealtimeChannel? channel;
@@ -50,11 +51,13 @@ Stream<T> watchQuery<T>({
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: table,
+          // A table can hold the value under its own column name
+          // ([filterColumnOf]): a release's steps carry it as release_id.
           filter: filterColumn == null || filterValue == null
               ? null
               : PostgresChangeFilter(
                   type: PostgresChangeFilterType.eq,
-                  column: filterColumn,
+                  column: filterColumnOf[table] ?? filterColumn,
                   value: filterValue,
                 ),
           callback: (_) => schedule(),
